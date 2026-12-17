@@ -1,0 +1,18 @@
+# Stock firmware dump (may contain the old Wi-Fi password)
+backup/
+
+# Real credentials
+.env
+include/secrets.h
+
+# Build output
+.pio/
+host/build/
+host/out/
+.DS_Store
+
+# Soak-test logs
+logs/
+
+# Original phone photos (contain GPS location); web copies are stripped
+photos/
