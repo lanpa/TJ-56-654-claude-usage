@@ -1,4 +1,4 @@
-// LittleFS persistence: /config.json (poll interval) and /tokens.json.
+// LittleFS persistence: /config.json (poll interval, display contrast) and /tokens.json.
 // Both are written atomically: write *.tmp, then rename over the real file.
 #pragma once
 
@@ -10,8 +10,12 @@
 #define POLL_MIN_MIN 2
 #define POLL_MIN_MAX 60
 
+// SSD1306 contrast (command 0x81), 0-255. 207 (0xCF) is what U8g2 sets at begin().
+#define CONTRAST_DEFAULT 207
+
 struct Config {
     uint16_t poll_min;
+    uint8_t contrast;
 };
 
 struct Tokens {

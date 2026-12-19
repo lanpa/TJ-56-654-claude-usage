@@ -29,6 +29,18 @@ static const char HEAD[] PROGMEM =
     "padding:6px 12px}form{margin:8px 0}.msg{background:var(--box);border:1px solid var(--boxl);"
     "padding:8px 10px;border-radius:6px}.err{color:var(--err)}a{color:inherit}</style>";
 
+// Brightness slider: every move sets the contrast at once (one request in flight,
+// newest value wins); releasing the slider also saves it to flash.
+static const char BRIGHT_JS[] PROGMEM =
+    "<script>(()=>{const r=document.getElementById('br'),o=document.getElementById('bv'),"
+    "pct=v=>Math.round(v/2.55)+'%';let busy=0,next=0;"
+    "const go=()=>{if(busy||!next)return;const q=next;next=0;busy=1;"
+    "fetch('/brightness?v='+q.v+(q.s?'&save=1':''),{method:'POST'})"
+    ".then(x=>{if(!x.ok)throw 0;if(q.s&&!next)o.textContent=pct(q.v)+' \u00b7 saved'})"
+    ".catch(()=>{o.textContent='failed, try again'}).finally(()=>{busy=0;go()})};"
+    "const set=s=>{next={v:r.value,s};o.textContent=pct(r.value);go()};"
+    "o.textContent=pct(r.value);r.oninput=()=>set(0);r.onchange=()=>set(1)})()</script>";
+
 static void esc(String &o, const char *s) {
     for (; s && *s; s++) {
         switch (*s) {
@@ -58,7 +70,7 @@ static void fmt_dur(int64_t s, char *buf, size_t cap) {
 }
 
 static void page_start(String &o, int refresh_s) {
-    o.reserve(3800);
+    o.reserve(4600);
     o += FPSTR(HEAD);
     if (refresh_s > 0) {
         o += F("<meta http-equiv=refresh content='");
@@ -160,6 +172,12 @@ static void handle_root() {
            "<input type=number name=min min=2 max=60 required style=width:5em value=");
     o += app.cfg.poll_min;
     o += F("> minutes <button>Save</button></form>");
+
+    o += F("<h2>Display brightness</h2><p><input type=range id=br min=0 max=255 aria-label=Brightness "
+           "style='width:60%;padding:0;vertical-align:middle' value=");
+    o += app.cfg.contrast;
+    o += F("> <span id=bv></span></p>");
+    o += FPSTR(BRIGHT_JS);
 
     o += F("<h2>Login</h2>");
     if (app.tok.valid) {
@@ -300,6 +318,25 @@ static void handle_interval() {
     redirect_home();
 }
 
+static void handle_brightness() {
+    String a = server.arg("v");
+    long v = a.toInt();
+    if (a.length() == 0 || a.length() > 3 || strspn(a.c_str(), "0123456789") != a.length() || v > 255) {
+        server.send(400, F("text/plain"), F("v must be 0 to 255"));
+        return;
+    }
+    app.cfg.contrast = (uint8_t)v;  // the loop sends it to the display
+    if (server.hasArg("save")) {
+        bool saved = store_save_config(&app.cfg);
+        LOG("[web] contrast %ld, saved: %s\n", v, saved ? "yes" : "NO");
+        if (!saved) {
+            server.send(500, F("text/plain"), F("could not save it to flash"));
+            return;
+        }
+    }
+    server.send(204);
+}
+
 static void handle_stats();
 
 void web_begin() {
@@ -314,6 +351,7 @@ void web_begin() {
     server.on("/logout", HTTP_POST, handle_logout);
     server.on("/refresh", HTTP_POST, handle_refresh);
     server.on("/interval", HTTP_POST, handle_interval);
+    server.on("/brightness", HTTP_POST, handle_brightness);
     server.on("/stats", HTTP_GET, handle_stats);
     server.onNotFound([]() { server.send(404, F("text/plain"), F("Not found")); });
     server.begin();

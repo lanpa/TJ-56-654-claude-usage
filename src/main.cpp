@@ -96,7 +96,12 @@ static void set_clock(UiState *s) {
 
 static void update_display() {
     static uint32_t last_hash = 0;
+    static int contrast = -1;
     static char ip[16], reason[24];
+    if (contrast != app.cfg.contrast) {  // set from the web page; takes effect without a redraw
+        contrast = app.cfg.contrast;
+        oled.setContrast((uint8_t)contrast);
+    }
     UiState s;
     memset(&s, 0, sizeof s);
     if (g_ota_active) {
@@ -378,13 +383,14 @@ void setup() {
     Serial.begin(115200);
     LOG("\n\n[boot] claude-usage-monitor %s, reset: %s\n", FW_VERSION, ESP.getResetReason().c_str());
     app.phase = Phase::Wifi;
+    if (!store_begin()) Serial.println(F("[fs] LittleFS mount failed"));
+    store_load_config(&app.cfg);  // before the first frame: it holds the display contrast
     oled.begin();  // GPIO0/GPIO2 stay high (pull-ups) until the I2C bus starts here
     update_display();
 
-    if (!store_begin()) Serial.println(F("[fs] LittleFS mount failed"));
-    store_load_config(&app.cfg);
     bool have_tokens = store_load_tokens(&app.tok);
-    LOG("[fs] poll interval %u min, tokens: %s\n", app.cfg.poll_min, have_tokens ? "present" : "none");
+    LOG("[fs] poll interval %u min, contrast %u, tokens: %s\n", app.cfg.poll_min, app.cfg.contrast,
+        have_tokens ? "present" : "none");
 #ifdef DEBUG_FAKE_EXPIRED_TOKEN
     if (have_tokens) {
         app.tok.expires_at = 1;

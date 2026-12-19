@@ -47,6 +47,7 @@ Edge cases to handle: 0%, 100%, values above 100 (clamp the bar, show the real n
 ### Setup / status web page (`http://<esp-ip>/`, plain HTTP on the LAN)
 - **Status:** current values, last successful fetch time, last error, access-token expiry, free heap, firmware version.
 - **Poll interval:** adjustable, default **5 min**, allowed range **2–60 min**, saved to flash and applied without a reboot.
+- **Display brightness:** a slider for the SSD1306 contrast (0–255, default 207, the U8g2 start value). It changes the display while dragging and is saved to flash on release. Even 0 stays readable: it dims, it does not switch off. (Added by the owner on 2026-12-19.)
 - **Refresh now** button.
 - **Log in:** the manual OAuth flow (see §3).
 - **Log out:** delete the stored tokens on the device.

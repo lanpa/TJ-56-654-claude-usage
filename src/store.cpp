@@ -33,12 +33,15 @@ static bool write_atomic(const char *path, const char *tmp, const JsonDocument &
 
 void store_load_config(Config *c) {
     c->poll_min = POLL_MIN_DEFAULT;
+    c->contrast = CONTRAST_DEFAULT;
     File f = LittleFS.open(CONFIG_PATH, "r");
     if (!f) return;
     JsonDocument doc;
     if (!deserializeJson(doc, f)) {
         int v = doc["poll_min"] | POLL_MIN_DEFAULT;
         if (v >= POLL_MIN_MIN && v <= POLL_MIN_MAX) c->poll_min = (uint16_t)v;
+        int k = doc["contrast"] | CONTRAST_DEFAULT;
+        if (k >= 0 && k <= 255) c->contrast = (uint8_t)k;
     }
     f.close();
 }
@@ -46,6 +49,7 @@ void store_load_config(Config *c) {
 bool store_save_config(const Config *c) {
     JsonDocument doc;
     doc["poll_min"] = c->poll_min;
+    doc["contrast"] = c->contrast;
     return write_atomic(CONFIG_PATH, CONFIG_TMP, doc);
 }
 
