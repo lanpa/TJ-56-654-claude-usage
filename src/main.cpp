@@ -385,6 +385,11 @@ void setup() {
     app.phase = Phase::Wifi;
     if (!store_begin()) Serial.println(F("[fs] LittleFS mount failed"));
     store_load_config(&app.cfg);  // before the first frame: it holds the display contrast
+    // Safe fallback: a low contrast can leave the panel blank, so power-up (and the
+    // reset pin, which some boards report at power-up) always starts at full
+    // brightness. Restarts after an OTA update or a crash keep the saved value.
+    uint32_t rst = ESP.getResetInfoPtr()->reason;
+    if (rst == REASON_DEFAULT_RST || rst == REASON_EXT_SYS_RST) app.cfg.contrast = CONTRAST_POWER_ON;
     oled.begin();  // GPIO0/GPIO2 stay high (pull-ups) until the I2C bus starts here
     update_display();
 

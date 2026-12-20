@@ -12,6 +12,8 @@
 
 // SSD1306 contrast (command 0x81), 0-255. 207 (0xCF) is what U8g2 sets at begin().
 #define CONTRAST_DEFAULT 207
+// Used at power-up whatever was saved (main.cpp): a low value can leave the panel blank.
+#define CONTRAST_POWER_ON 255
 
 struct Config {
     uint16_t poll_min;

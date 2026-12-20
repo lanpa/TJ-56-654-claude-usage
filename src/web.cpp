@@ -176,7 +176,7 @@ static void handle_root() {
     o += F("<h2>Display brightness</h2><p><input type=range id=br min=0 max=255 aria-label=Brightness "
            "style='width:60%;padding:0;vertical-align:middle' value=");
     o += app.cfg.contrast;
-    o += F("> <span id=bv></span></p>");
+    o += F("> <span id=bv></span></p><p><small>Back to 100% at every power-up.</small></p>");
     o += FPSTR(BRIGHT_JS);
 
     o += F("<h2>Login</h2>");
