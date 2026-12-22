@@ -151,3 +151,15 @@ Keep `ui.c` independent of the hardware, so the same code compiles for the ESP a
 - Changing the poll interval on the web page takes effect without a reboot and survives power-cycling.
 - Re-login works entirely from a phone browser.
 - No token appears on the screen, the web page or in serial output.
+
+## 8. Known issues
+
+- **Other websites can control the device (not fixed).** The POST routes `/logout`, `/refresh`, `/interval` and `/brightness` don't check where a request comes from. A malicious page opened on the same LAN could, for example, submit a form to `/logout`, which deletes the tokens and revokes the login. The attacker has to know or guess the device's address. Possible fix: answer 403 when the `Origin` header is present and isn't one of the device's own addresses. Compare it with a fixed list, not with `Host`, because DNS rebinding gets past that.
+- **Anyone holding the device can read its secrets (accepted).** The tokens in LittleFS and the Wi-Fi and OTA passwords in the firmware are plain text, and the ESP8266 has no flash encryption, so a serial flash dump shows them all. Someone with the OTA password can do the same over Wi-Fi by installing their own firmware.
+  - **Impact:** the token only has `user:profile`, so it gives access to usage and basic account details, not to chatting as the user (by scope, not tested). It lasts about 29 days, maybe longer if refreshing extends it. If a thief refreshes it, the device shows `Login needed`.
+  - **Before giving the device away:** log out, check that the page says the login was revoked on the server, then run `esptool erase_flash`. Logging out doesn't remove the passwords.
+  - **If it's stolen:** revoke its access from the Claude account and change the Wi-Fi password.
+  - **Always:** use a long, random OTA password, and don't share `firmware.bin`, which contains both passwords.
+- **Don't enable mDNS (`claude-usage.local`) as is.** It was tried on 0.3.1 and removed before release, for two reasons:
+  - **It blocks later OTA updates.** mDNS adds about 22 KB. The gzip image grows to 402,917 bytes, but only 401,408 bytes stay free beside the running sketch. The first update installs, and the next one of that size fails for lack of space and needs serial flashing (from the image sizes and the core's `Updater.cpp`, not tried on the device). Without mDNS the margin is 32 KB. Compressing with zopfli makes it fit, but with only 4 KB to spare.
+  - **It may run out of memory during TLS.** While mDNS checks that its name is free (about 1 s after Wi-Fi connects), it stores every mDNS reply it receives. If a TLS call starts in that window, only about 6 KB of heap is left, and a failed allocation resets the device. Found by reading the library code, not reproduced on the device.
